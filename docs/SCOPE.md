@@ -72,9 +72,9 @@ M1 Фундамент ─▶ M2 Деплой ─▶ M3 Вход ─▶ M4 Кат
 
 **Цель:** пустой, но правильно устроенный проект, который запускается одной командой.
 
-**Решения** (подробности — ADR 0003–0005; ADR 0003 под вопросом, см. его статус):
+**Решения** (подробности — ADR 0003–0005):
 - монорепо: `api/` (Go) + `web/` (React)
-- Go: gin; модульный монолит — `internal/<модуль>/` со своими слоями и маршрутами, общее в `internal/platform/`
+- Go: стандартный `net/http` (без gin); контракт spec-first — OpenAPI → oapi-codegen strict server + TS-типы (ADR 0003); модульный монолит — `internal/<модуль>/` со своими слоями и маршрутами, общее в `internal/platform/`
 - БД: pgx + sqlc (sqlc и первая таблица — в M3), миграции goose, вшиты через `embed` и накатываются на старте API
 - dev: в Docker только Postgres; Go (через `air`) и Vite — нативно; фронт ходит в API через прокси Vite
 - тесты: общая compose-Postgres, база `foodie_test`, транзакция на тест с откатом; в CI — service-контейнер
@@ -84,12 +84,13 @@ M1 Фундамент ─▶ M2 Деплой ─▶ M3 Вход ─▶ M4 Кат
 
 **Бэкенд:**
 1. Скелет: папки, `.gitignore`, `go mod init` (модуль в `api/`), `docker-compose.yml` (Postgres 17, базы `foodie` + `foodie_test`), `.env.example`, `Makefile`.
-2. HTTP-сервер: `cmd/foodie/main.go`, `platform/config`, `slog`, gin без `gin.Default()`, `/healthz`, `http.Server` с таймаутами, graceful shutdown (`shutdownTimeout` 8 с).
-3. Middleware: свои request id, логирование запроса, recover; группа `/v1`.
-4. `platform/apperr`: `Kind` + `Error`, запись ответа, уровни лога 4xx/5xx, `NoRoute` → `not_found`.
-5. `platform/db`: pgxpool, goose + `embed` на старте, `/healthz` проверяет БД, перевод ошибок Postgres в виды `apperr`.
-6. Тестовый харнесс: хелпер «транзакция на тест», тесты `/healthz` и 404 через `httptest`, табличный тест конфига.
-7. CI: `make dev` / `test` / `migrate`; GitHub Actions: build, golangci-lint, тесты с Postgres.
+2. HTTP-сервер: `cmd/foodie/main.go`, `platform/config`, `slog`, `http.ServeMux`, `/healthz`, `http.Server` с таймаутами, graceful shutdown (`shutdownTimeout` 8 с).
+3. Middleware: свои request id, логирование запроса, recover (`func(http.Handler) http.Handler`); префикс `/v1`.
+4. Конвейер контракта (ADR 0003): `common.yaml` с конвертом ошибки, генерация oapi-codegen по модулю, бандл спек для TS, `make generate`. Первым делом проверить межфайловые `$ref` — если не взлетают, пересмотр раскладки.
+5. `platform/apperr`: `Kind` + `Error`, запись ответа, уровни лога 4xx/5xx, неизвестный маршрут → `not_found`.
+6. `platform/db`: pgxpool, goose + `embed` на старте, `/healthz` проверяет БД, перевод ошибок Postgres в виды `apperr`.
+7. Тестовый харнесс: хелпер «транзакция на тест», тесты `/healthz` и 404 через `httptest`, табличный тест конфига.
+8. CI: `make dev` / `test` / `migrate`; GitHub Actions: build, golangci-lint, тесты с Postgres.
 
 **Фронтенд:** React + TS + Vite, Tailwind с токенами из M0, роутинг, одна страница, которая ходит в `/healthz`; eslint в CI. Устройство `web/` — открытый вопрос.
 
@@ -139,7 +140,7 @@ M1 Фундамент ─▶ M2 Деплой ─▶ M3 Вход ─▶ M4 Кат
 
 **Содержание:**
 - модуль `internal/catalog`: миграция, `store` на sqlc, `service`, хэндлеры; свои ошибки через `apperr`
-- контракт: `openapi.yaml` → oapi-codegen strict server под gin + TS-клиент (ADR 0003)
+- контракт: `internal/catalog/openapi.yaml` → oapi-codegen strict server + TS-типы из бандла (ADR 0003)
 - React: список с поиском, форма Продукта, валидация, состояния загрузки и ошибки
 - работа с серверными данными на фронте
 - тесты: Go-тесты на реальной Postgres, тесты хэндлеров

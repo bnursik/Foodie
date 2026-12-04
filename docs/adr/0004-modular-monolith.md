@@ -1,6 +1,6 @@
 # Модульный монолит: слои внутри модуля, связь через интерфейсы потребителя
 
-Один Go-бинарник, код разложен по модулям-фичам: `internal/catalog`, `internal/goals`, `internal/entries`, `internal/recipes`, `internal/auth`. В каждом свои слои (`handler.go`, `service.go`, `store.go`, `queries.sql`, сгенерированный sqlc-пакет) и свои маршруты (`Routes(*gin.RouterGroup)`). Общая инфраструктура — в `internal/platform` (config, db, httpx, apperr); миграции — общие на всю БД.
+Один Go-бинарник, код разложен по модулям-фичам: `internal/catalog`, `internal/goals`, `internal/entries`, `internal/recipes`, `internal/auth`. В каждом свои слои (`handler.go`, `service.go`, `store.go`, `queries.sql`, сгенерированный sqlc-пакет), своя спека `openapi.yaml` со сгенерированным пакетом сервера (ADR 0003) и свои маршруты (`Routes(*http.ServeMux)`). Общая инфраструктура — в `internal/platform` (config, db, httpx, apperr); миграции — общие на всю БД.
 
 Правила границ:
 - модуль, которому что-то нужно от соседа, сам объявляет маленький интерфейс (`entries.ProductFinder`), а `main.go` подставляет туда сервис соседа;
