@@ -123,9 +123,9 @@ M1 Фундамент ─▶ M2 Деплой ─▶ M3 Вход ─▶ M4 Кат
 
 **Содержание:**
 - OAuth 2.0 authorization code flow с Google, свой, без auth-сервисов (ADR 0001)
-- сессии в Postgres, httpOnly-cookie, продление, выход
+- сессии в Postgres, httpOnly-cookie, продление, выход; токен в cookie — 32 случайных байта, в БД только его SHA-256 (ADR 0007)
 - белый список из двух email
-- первая таблица (`users`) и подключение sqlc; тип ID — открытый вопрос (bigint или UUIDv7)
+- первая таблица (`users`) и подключение sqlc; ID — UUIDv7 из Go, в sqlc override на `uuid.UUID` (ADR 0007)
 - middleware: «кто это» для каждого запроса; `userID` уходит в сервисы явным параметром
 - CORS / same-site между фронтом и API, CSRF-защита
 - заметка на будущее: как вход будет работать для мобильного клиента (токены вместо cookie)
