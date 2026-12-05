@@ -90,9 +90,9 @@ M1 Фундамент ─▶ M2 Деплой ─▶ M3 Вход ─▶ M4 Кат
 5. `platform/apperr`: `Kind` + `Error`, запись ответа, уровни лога 4xx/5xx, неизвестный маршрут → `not_found`.
 6. `platform/db`: pgxpool, goose + `embed` на старте, `/healthz` проверяет БД, перевод ошибок Postgres в виды `apperr`.
 7. Тестовый харнесс: хелпер «транзакция на тест», тесты `/healthz` и 404 через `httptest`, табличный тест конфига.
-8. CI: `make dev` / `test` / `migrate`; GitHub Actions: build, golangci-lint, тесты с Postgres.
+8. CI: `make dev` / `test` / `migrate`; GitHub Actions, все проверки обязательны для мёржа: build, golangci-lint (с depguard: `internal/<модуль>` импортирует только `internal/platform`), тесты с Postgres, свежесть сгенерированного (перегенерация + пустой `git diff`), `oasdiff breaking` против `main` (пропускает при `!` в заголовке PR), скрипт границ SQL (`queries.sql` модуля трогает только свою схему, кроме запросов с `-- cross-module: <причина>`). Ruleset на `main`: только через PR, зелёные проверки, squash.
 
-**Фронтенд** (устройство `web/` — ADR 0006): React + TS + Vite на pnpm, TanStack Router + TanStack Query, Tailwind v4 только с токенами из M0, одна страница, которая ходит в `/healthz`; ESLint + Prettier и Vitest в CI.
+**Фронтенд** (устройство `web/` — ADR 0006): React + TS + Vite на pnpm, TanStack Router + TanStack Query, Tailwind v4 только с токенами из M0, одна страница, которая ходит в `/healthz`; в CI обязательны tsc, ESLint (с boundaries), `prettier --check`, Vitest и `vite build`.
 
 **Готово, когда:** `make dev` поднимает БД, API и фронт; страница показывает «API жив»; CI зелёный.
 

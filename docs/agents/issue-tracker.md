@@ -87,6 +87,18 @@ Read it as in **Read an issue** above.
   done on the branch: comment with the commit SHA, then `gh issue close`. The spec's issue closes
   through `Closes #N` in the final PR.
 
+## How work is accepted
+
+- `main` has a ruleset: changes land only through a PR, every CI check must be green, squash-merge
+  (the PR title becomes the commit on `main`). Each merge deploys to production.
+- A PR of any risk is merged without waiting for the user once CI is green (`gh pr merge --auto
+  --squash`). Who opens the PR and enables auto-merge is settled in practice; `/implement` and
+  `/implement-spec` already run `code-review` before pushing.
+- The user reviews after the merge, by risk: **A**, the whole diff; **B**, the names of new and
+  changed tests; **C**, green CI is enough. A problem found there becomes a revert or a new issue.
+- A deliberate breaking change to the API contract carries `!` in the PR title
+  (`feat(entries)!: ...`); without it CI fails on `oasdiff breaking` (ADR 0003).
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.**
